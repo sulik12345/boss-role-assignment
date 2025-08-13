@@ -1,0 +1,204 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Boss Role Assignment</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+        background: #1e1e1e;
+        color: #fff;
+    }
+    .container {
+        max-width: 600px;
+        margin: auto;
+    }
+    input, button, select {
+        padding: 8px;
+        margin: 5px 0;
+        border-radius: 4px;
+        border: none;
+        font-size: 14px;
+    }
+    input {
+        width: 70%;
+    }
+    button {
+        cursor: pointer;
+        background-color: #4cafef;
+        color: white;
+        font-weight: bold;
+    }
+    button:hover {
+        background-color: #3a9edb;
+    }
+    .role-box {
+        background: #2b2b2b;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 8px;
+    }
+    h2, h3 {
+        text-align: center;
+        color: #4cafef;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+        background: #2b2b2b;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    th, td {
+        padding: 10px;
+        border-bottom: 1px solid #444;
+    }
+    th {
+        background: #3a9edb;
+        color: white;
+    }
+    tr:last-child td {
+        border-bottom: none;
+    }
+    .small-btn {
+        background: crimson;
+        font-size: 12px;
+        padding: 4px 8px;
+        margin-left: 8px;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h2>Boss Role Assignment</h2>
+
+    <h3>Step 1: Add Players</h3>
+    <input type="text" id="playerInput" placeholder="Enter player name">
+    <button onclick="addPlayer()">Add Player</button>
+    <div id="playerList"></div>
+
+    <h3>Step 2: Add Roles</h3>
+    <input type="text" id="roleInput" placeholder="Enter role (e.g. Tank)">
+    <button onclick="addRole()">Add Role</button>
+    <div id="roleList"></div>
+
+    <h3>Assignments</h3>
+    <div id="assignmentsTable"></div>
+
+    <button class="small-btn" onclick="resetAll()">Reset All</button>
+</div>
+
+<script>
+    let players = JSON.parse(localStorage.getItem("players")) || [];
+    let roles = JSON.parse(localStorage.getItem("roles")) || [];
+    let assignments = JSON.parse(localStorage.getItem("assignments")) || {};
+
+    function saveData() {
+        localStorage.setItem("players", JSON.stringify(players));
+        localStorage.setItem("roles", JSON.stringify(roles));
+        localStorage.setItem("assignments", JSON.stringify(assignments));
+    }
+
+    function addPlayer() {
+        let name = document.getElementById("playerInput").value.trim();
+        if (name && !players.includes(name)) {
+            players.push(name);
+            document.getElementById("playerInput").value = "";
+            saveData();
+            updatePlayerList();
+            updateRoleList();
+        }
+    }
+
+    function removePlayer(name) {
+        players = players.filter(p => p !== name);
+        for (let role in assignments) {
+            if (assignments[role] === name) assignments[role] = "";
+        }
+        saveData();
+        updatePlayerList();
+        updateRoleList();
+    }
+
+    function updatePlayerList() {
+        let html = "Players: ";
+        if (players.length === 0) {
+            html += "<em>No players added</em>";
+        } else {
+            html += players.map(p => `${p} <button class="small-btn" onclick="removePlayer('${p}')">X</button>`).join(", ");
+        }
+        document.getElementById("playerList").innerHTML = html;
+    }
+
+    function addRole() {
+        let role = document.getElementById("roleInput").value.trim();
+        if (role && !roles.includes(role)) {
+            roles.push(role);
+            assignments[role] = assignments[role] || "";
+            document.getElementById("roleInput").value = "";
+            saveData();
+            updateRoleList();
+        }
+    }
+
+    function removeRole(role) {
+        roles = roles.filter(r => r !== role);
+        delete assignments[role];
+        saveData();
+        updateRoleList();
+    }
+
+    function assignRole(role, player) {
+        assignments[role] = player;
+        saveData();
+        updateAssignmentsTable();
+    }
+
+    function updateRoleList() {
+        let html = "";
+        roles.forEach(role => {
+            html += `<div class="role-box">
+                        <strong>${role}</strong>
+                        <button class="small-btn" onclick="removeRole('${role}')">X</button><br>
+                        <select onchange="assignRole('${role}', this.value)">
+                            <option value="">-- Select Player --</option>
+                            ${players.map(p => `<option value="${p}" ${assignments[role] === p ? "selected" : ""}>${p}</option>`).join("")}
+                        </select>
+                     </div>`;
+        });
+        document.getElementById("roleList").innerHTML = html;
+        updateAssignmentsTable();
+    }
+
+    function updateAssignmentsTable() {
+        if (roles.length === 0) {
+            document.getElementById("assignmentsTable").innerHTML = "<em>No roles assigned</em>";
+            return;
+        }
+        let html = "<table><tr><th>Role</th><th>Player</th></tr>";
+        roles.forEach(role => {
+            html += `<tr><td>${role}</td><td>${assignments[role] || "-"}</td></tr>`;
+        });
+        html += "</table>";
+        document.getElementById("assignmentsTable").innerHTML = html;
+    }
+
+    function resetAll() {
+        if (confirm("Are you sure you want to clear all data?")) {
+            players = [];
+            roles = [];
+            assignments = {};
+            saveData();
+            updatePlayerList();
+            updateRoleList();
+        }
+    }
+
+    // Initial render
+    updatePlayerList();
+    updateRoleList();
+</script>
+</body>
+</html>
